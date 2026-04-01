@@ -1,0 +1,142 @@
+{
+  "version": "2.13",
+  "description": "Infoblox NIOS WAPI object reference for AI agents",
+  "base_url_pattern": "https://{host}/wapi/v{version}/{object_type}",
+  "auth": "HTTP Basic Auth (username:password)",
+  "methods": {
+    "GET": "List/search objects or get by _ref",
+    "POST": "Create new objects (body = JSON fields)",
+    "PUT": "Update existing objects (use _ref in path, body = fields to update)",
+    "DELETE": "Delete objects (use _ref in path)"
+  },
+  "search_modifiers": {
+    "field=value": "Exact match",
+    "field~=regex": "Regex match",
+    "field:=value": "Case-insensitive match",
+    "field>=value": "Greater or equal",
+    "field<=value": "Less or equal"
+  },
+  "pagination": {
+    "_paging": "1 to enable",
+    "_return_as_object": "1 to get {result:[], next_page_id:'...'}",
+    "_max_results": "Max per page (default 1000)",
+    "_page_id": "Token for next page"
+  },
+  "common_params": {
+    "_return_fields": "Comma-separated field list to return",
+    "_return_type": "json (default) or xml",
+    "_max_results": "Limit results"
+  },
+  "objects": {
+    "network": {
+      "description": "IPv4 network/subnet",
+      "key_fields": ["network", "network_view", "comment"],
+      "return_fields": ["network", "network_view", "comment", "extattrs", "members", "options", "utilization"],
+      "functions": {
+        "next_available_ip": { "method": "POST", "body": {"num": 1}, "description": "Get next free IP(s)" },
+        "next_available_network": { "method": "POST", "body": {"cidr": 24, "num": 1}, "description": "Get next free subnet" }
+      },
+      "examples": [
+        "GET /network",
+        "GET /network?network=10.0.0.0/8",
+        "GET /network?network~=10\\.0\\.",
+        "POST /network (body: {network:'10.1.0.0/24', comment:'New subnet'})",
+        "POST /network/{_ref}?_function=next_available_ip (body: {num:1})"
+      ]
+    },
+    "networkcontainer": {
+      "description": "Supernet container",
+      "key_fields": ["network", "network_view", "comment"],
+      "functions": {
+        "next_available_network": { "method": "POST", "body": {"cidr": 24, "num": 1} }
+      }
+    },
+    "networkview": {
+      "description": "Network view (like VRF context)",
+      "key_fields": ["name", "comment", "is_default"]
+    },
+    "ipv4address": {
+      "description": "IP address search object (read-only)",
+      "key_fields": ["ip_address", "network", "network_view", "status", "names", "types", "mac_address"],
+      "examples": [
+        "GET /ipv4address?ip_address=10.0.1.50",
+        "GET /ipv4address?network=10.0.1.0/24&status=USED"
+      ]
+    },
+    "range": {
+      "description": "DHCP range",
+      "key_fields": ["start_addr", "end_addr", "network", "network_view", "comment"]
+    },
+    "fixedaddress": {
+      "description": "DHCP reservation (fixed address)",
+      "key_fields": ["ipv4addr", "mac", "name", "network_view", "comment"],
+      "examples": [
+        "GET /fixedaddress?ipv4addr=10.0.1.100",
+        "POST /fixedaddress (body: {ipv4addr:'10.0.1.100', mac:'00:11:22:33:44:55', name:'printer'})"
+      ]
+    },
+    "lease": {
+      "description": "DHCP lease (read-only)",
+      "key_fields": ["address", "network", "network_view", "hardware", "client_hostname", "binding_state"]
+    },
+    "zone_auth": {
+      "description": "Authoritative DNS zone",
+      "key_fields": ["fqdn", "view", "comment", "zone_format", "primary_type"]
+    },
+    "view": {
+      "description": "DNS view",
+      "key_fields": ["name", "comment", "is_default", "network_view"]
+    },
+    "record:a": {
+      "description": "DNS A record",
+      "key_fields": ["name", "ipv4addr", "view", "zone", "comment", "ttl"],
+      "examples": [
+        "GET /record:a?zone=example.com",
+        "GET /record:a?ipv4addr=10.0.1.50",
+        "POST /record:a (body: {name:'web01.example.com', ipv4addr:'10.0.1.50'})"
+      ]
+    },
+    "record:aaaa": {
+      "description": "DNS AAAA record",
+      "key_fields": ["name", "ipv6addr", "view", "zone", "comment", "ttl"]
+    },
+    "record:cname": {
+      "description": "DNS CNAME record",
+      "key_fields": ["name", "canonical", "view", "zone", "comment", "ttl"]
+    },
+    "record:mx": {
+      "description": "DNS MX record",
+      "key_fields": ["name", "mail_exchanger", "preference", "view", "zone", "comment", "ttl"]
+    },
+    "record:txt": {
+      "description": "DNS TXT record",
+      "key_fields": ["name", "text", "view", "zone", "comment", "ttl"]
+    },
+    "record:ptr": {
+      "description": "DNS PTR record",
+      "key_fields": ["name", "ptrdname", "ipv4addr", "view", "zone", "comment", "ttl"]
+    },
+    "record:srv": {
+      "description": "DNS SRV record",
+      "key_fields": ["name", "target", "port", "priority", "weight", "view", "zone", "comment", "ttl"]
+    },
+    "record:host": {
+      "description": "Host record (combined DNS + IPAM)",
+      "key_fields": ["name", "ipv4addrs", "view", "zone", "comment", "ttl", "aliases"],
+      "examples": [
+        "GET /record:host?zone=example.com",
+        "POST /record:host (body: {name:'web01.example.com', ipv4addrs:[{ipv4addr:'10.0.1.50'}]})",
+        "POST /record:host (body: {name:'web02.example.com', ipv4addrs:[{ipv4addr:'func:nextavailableip:10.0.1.0/24'}]})"
+      ]
+    },
+    "grid": {
+      "description": "Grid configuration (singleton)",
+      "key_fields": ["name", "service_status"],
+      "examples": ["GET /grid"]
+    },
+    "member": {
+      "description": "Grid member",
+      "key_fields": ["host_name", "config_addr_type", "platform", "service_status"]
+    }
+  }
+}
